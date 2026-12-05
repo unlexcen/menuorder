@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172033">
+  <title>Restaurant POS</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="eyebrow">RESTAURANT MANAGEMENT</div>
+      <h1>Restaurant POS</h1>
+    </div>
+    <div class="top-actions">
+      <span id="todayLabel" class="today"></span>
+      <button class="btn btn-light" id="backupBtn">สำรองข้อมูล</button>
+      <label class="btn btn-light file-label">นำเข้าข้อมูล<input id="restoreInput" type="file" accept="application/json"></label>
+    </div>
+  </header>
+
+  <main class="shell">
+    <nav class="tabs">
+      <button class="tab active" data-tab="orders">จัดการออเดอร์</button>
+      <button class="tab" data-tab="report">สรุปยอด</button>
+      <button class="tab" data-tab="history">ประวัติการแก้ไข</button>
+    </nav>
+
+    <section id="ordersTab" class="tab-panel">
+      <div class="stats" id="quickStats"></div>
+      <div class="workspace">
+        <section class="panel create-panel">
+          <div class="panel-heading">
+            <div><span class="eyebrow">NEW ORDER</span><h2 id="formTitle">สร้างออเดอร์</h2></div>
+            <span class="pill pill-neutral" id="editBadge">บันทึกในเครื่องนี้</span>
+          </div>
+          <form id="orderForm">
+            <div class="field">
+              <label for="customerName">ชื่อลูกค้า / โต๊ะ (ไม่บังคับ)</label>
+              <input id="customerName" maxlength="60" placeholder="เช่น โต๊ะ 4 หรือ คุณสมชาย">
+            </div>
+            <div class="items-head"><strong>รายการอาหาร</strong><span>ระบุจำนวนและราคาต่อรายการ</span></div>
+            <div id="itemRows"></div>
+            <button type="button" class="btn btn-outline add-btn" id="addItemBtn">＋ เพิ่มรายการอาหาร</button>
+            <div class="total-box">
+              <span>ยอดรวมทั้งบิล</span><strong id="formTotal">฿0.00</strong>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn btn-light hidden" id="cancelEditBtn">ยกเลิกแก้ไข</button>
+              <button type="submit" class="btn btn-primary" id="saveOrderBtn">บันทึกออเดอร์</button>
+            </div>
+            <p class="hint">ยังไม่ต้องเลือกวิธีชำระเงินในขั้นตอนนี้</p>
+          </form>
+        </section>
+
+        <section class="panel queue-panel">
+          <div class="panel-heading queue-heading">
+            <div><span class="eyebrow">ORDER QUEUE</span><h2>รายการออเดอร์</h2></div>
+            <select id="statusFilter" aria-label="กรองสถานะ">
+              <option value="all">ทุกสถานะ</option>
+              <option value="รอทำ">รอทำ</option>
+              <option value="กำลังทำ">กำลังทำ</option>
+              <option value="ทำเสร็จ">ทำเสร็จ</option>
+              <option value="กำลังส่ง">กำลังส่ง</option>
+              <option value="ส่งแล้ว">ส่งแล้ว</option>
+            </select>
+          </div>
+          <div id="orderList" class="order-list"></div>
+        </section>
+      </div>
+    </section>
+
+    <section id="reportTab" class="tab-panel hidden">
+      <section class="panel">
+        <div class="panel-heading report-heading">
+          <div><span class="eyebrow">DAILY REPORT</span><h2>สรุปยอดรายวัน</h2></div>
+          <input type="date" id="reportDate">
+        </div>
+        <div id="reportSummary" class="stats report-stats"></div>
+        <div class="report-grid">
+          <div class="subpanel"><h3>แยกตามวิธีชำระเงิน</h3><div id="paymentBreakdown"></div></div>
+          <div class="subpanel"><h3>จำนวนที่ขายแยกตามเมนู</h3><div id="menuBreakdown"></div></div>
+        </div>
+        <div class="subpanel report-orders"><h3>บิลที่นับในยอดวันนี้</h3><div id="paidOrders"></div></div>
+        <p class="hint">รายงานนี้นับเฉพาะออเดอร์ที่ส่งแล้วและชำระครบ โดยอิงวันที่รับชำระเงินจริง</p>
+      </section>
+    </section>
+
+    <section id="historyTab" class="tab-panel hidden">
+      <section class="panel">
+        <div class="panel-heading"><div><span class="eyebrow">AUDIT LOG</span><h2>ประวัติการแก้ไข</h2></div></div>
+        <div id="historyList"></div>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="paymentDialog">
+    <form method="dialog" id="paymentForm" class="dialog-content">
+      <div class="dialog-top"><div><span class="eyebrow">PAYMENT</span><h2>รับชำระเงิน</h2></div><button type="button" class="icon-btn" id="closePayment">✕</button></div>
+      <p id="paymentOrderLabel" class="muted"></p>
+      <div class="pay-total"><span>ยอดที่ต้องชำระ</span><strong id="paymentAmount">฿0.00</strong></div>
+      <label class="field-label">เลือกวิธีชำระเงิน</label>
+      <div class="payment-options">
+        <label class="payment-option"><input type="radio" name="paymentMethod" value="เงินสด" checked><span>💵 เงินสด</span></label>
+        <label class="payment-option"><input type="radio" name="paymentMethod" value="เงินโอน"><span>📱 เงินโอน</span></label>
+      </div>
+      <div class="dialog-actions"><button type="button" class="btn btn-light" id="cancelPayment">ยกเลิก</button><button type="submit" class="btn btn-primary">ยืนยันรับชำระ</button></div>
+      <p class="hint">ยืนยันเมื่อได้รับเงินจากลูกค้าแล้วเท่านั้น</p>
+    </form>
+  </dialog>
+
+  <dialog id="confirmDialog">
+    <div class="dialog-content"><div class="dialog-top"><h2 id="confirmTitle">ยืนยัน</h2><button class="icon-btn" id="closeConfirm">✕</button></div><p id="confirmMessage"></p><div class="dialog-actions"><button class="btn btn-light" id="confirmNo">ยกเลิก</button><button class="btn btn-primary" id="confirmYes">ยืนยัน</button></div></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
